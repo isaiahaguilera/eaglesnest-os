@@ -24,29 +24,26 @@ echo "::group:: Install Cloudflare WARP"
 rpm --import https://pkg.cloudflareclient.com/pubkey.gpg
 
 # Add Cloudflare WARP RPM repository
-# Their CentOS 8 builds are the supported channel for RHEL/Fedora-family hosts
+# The repo's baseurl uses $releasever, so it serves native Fedora builds
+# (e.g. cloudflare-warp-*.fc44) that depend on webkit2gtk4.1 and resolve
+# cleanly with dnf. (Older CentOS 8 builds needed a download + rpm --nodeps
+# workaround for webkit2gtk3; that is no longer required.)
 curl -fsSL https://pkg.cloudflareclient.com/cloudflare-warp-ascii.repo \
     -o /etc/yum.repos.d/cloudflare-warp.repo
 
-# Cloudflare ships cloudflare-warp built against CentOS 8, where the tray
-# applet depends on webkit2gtk3. Fedora has shipped webkit2gtk4.1 for years
-# and dropped the old name, so dnf cannot resolve the dep. warp-svc and
-# warp-cli — the only pieces we actually use — don't link against webkit at
-# all; only the (unused-on-this-image) tray applet does. Download the RPM and
-# install with --nodeps to bypass the stale dep.
-# dnf5 download will pull every arch the repo ships (x86_64 + aarch64) unless
-# we filter — and rpm refuses to install both at once. Pin to host arch.
-WARP_ARCH=$(uname -m)
-WARP_DOWNLOAD_DIR=$(mktemp -d)
-trap 'rm -rf "${WARP_DOWNLOAD_DIR}"' EXIT
-dnf5 download --arch="${WARP_ARCH}" --destdir="${WARP_DOWNLOAD_DIR}" cloudflare-warp
-rpm -ivh --nodeps "${WARP_DOWNLOAD_DIR}"/cloudflare-warp-*."${WARP_ARCH}".rpm
+# -y is required: the repo has repo_gpgcheck=1, and dnf5 prompts to import the
+# repo metadata key. Without -y the prompt is declined in CI and the repo
+# fails to load ("Signing key not found").
+# Use dnf5 install rather than rpm -i: the package's scriptlets call
+# systemctl daemon-reload/restart, which fail in a container build. dnf5
+# reports those as warnings; rpm -i exits non-zero and aborts the build.
+dnf5 install -y cloudflare-warp
 
 # Repos don't work at runtime in bootc images — remove after install
 rm -f /etc/yum.repos.d/cloudflare-warp.repo
 
-# Disable the GUI tray applet's XDG autostart — it can't launch without
-# webkit2gtk3 and we manage WARP via warp-cli + dashboard policies.
+# Disable the GUI tray applet's XDG autostart — we manage WARP via
+# warp-cli + dashboard policies, not the tray applet.
 rm -f /etc/xdg/autostart/cloudflare-warp*.desktop \
     /etc/xdg/autostart/warp-taskbar*.desktop
 
