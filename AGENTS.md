@@ -1008,6 +1008,7 @@ eaglesnest-os runs on the maintainer's **kids' homeschool laptops**. The image i
 ### Working With the Maintainer
 
 - Answer questions first, before taking any action. Only start work once the maintainer confirms.
+- End every reply with a short **TL;DR** after the full explanation (keep the detail; the TL;DR goes last).
 - Confirm before committing and pushing.
 - Single branch (`main`). Prefer surgical, minimal changes. Test risky changes in a VM first; bootc rollback is the safety net.
 
