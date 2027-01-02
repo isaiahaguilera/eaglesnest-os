@@ -31,6 +31,29 @@ rpm --import https://pkg.cloudflareclient.com/pubkey.gpg
 curl -fsSL https://pkg.cloudflareclient.com/cloudflare-warp-ascii.repo \
     -o /etc/yum.repos.d/cloudflare-warp.repo
 
+# Cloudflare adds a new Fedora version months after its release. Until it does,
+# use the Fedora 44 package: it installs and its programs start on Fedora 45
+# (tried 2027-01-02), though Cloudflare doesn't list that as supported. Only a
+# 404 means "not published yet"; any other error stops the build, so a server
+# problem can't quietly pick the older package. Once Cloudflare publishes this
+# image's version, the build switches to it by itself.
+WARP_FALLBACK_RELEASE=44
+FEDORA_RELEASE="$(rpm -E %fedora)"
+REPOMD_URL="https://pkg.cloudflareclient.com/rpm/${FEDORA_RELEASE}/repodata/repomd.xml"
+REPOMD_STATUS="$(curl -sSL --retry 3 -o /dev/null -w '%{http_code}' "${REPOMD_URL}")"
+case "${REPOMD_STATUS}" in
+    200) ;;
+    404)
+        echo "No WARP package for Fedora ${FEDORA_RELEASE} yet, using Fedora ${WARP_FALLBACK_RELEASE}'s"
+        sed -i "s/\$releasever/${WARP_FALLBACK_RELEASE}/g" /etc/yum.repos.d/cloudflare-warp.repo
+        grep -q "/rpm/${WARP_FALLBACK_RELEASE}\$" /etc/yum.repos.d/cloudflare-warp.repo
+        ;;
+    *)
+        echo "Unexpected answer from Cloudflare's package server: HTTP ${REPOMD_STATUS}" >&2
+        exit 1
+        ;;
+esac
+
 # -y is required: the repo has repo_gpgcheck=1, and dnf5 prompts to import the
 # repo metadata key. Without -y the prompt is declined in CI and the repo
 # fails to load ("Signing key not found").
