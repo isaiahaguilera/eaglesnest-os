@@ -77,7 +77,7 @@ This image was bootstrapped from greatlem0n-os and intentionally **does not incl
 
 ## New for Family Use
 
-- **Cloudflare WARP** (Cloudflare One Client) installed and `warp-svc.service` enabled at boot for network-level filtering via Cloudflare Zero Trust Gateway (full tunnel + TLS decryption). One-time interactive enrollment per laptop; switch lock, auto-connect, and mode are enforced by the org's Device Settings Profile in the Zero Trust dashboard.
+- **Cloudflare WARP** (Cloudflare One Client) installed (Cloudflare's Fedora 44 package until it publishes one for Fedora 45) and `warp-svc.service` enabled at boot for network-level filtering via Cloudflare Zero Trust Gateway (full tunnel + TLS decryption). One-time interactive enrollment per laptop; switch lock, auto-connect, and mode are enforced by the org's Device Settings Profile in the Zero Trust dashboard.
 - **Cloudflare Gateway root CA** installed into `/etc/pki/ca-trust/source/anchors/` so decrypted HTTPS doesn't trip browser certificate warnings.
 - **Brave Browser (RPM)** with mandatory enterprise policy at `/etc/brave/policies/managed/family.json`:
   - Tor windows, Brave Rewards, Brave Wallet, Brave VPN, Brave AI Chat (Leo), Brave Sync, P3A telemetry, IPFS gateway, WebTorrent — all off

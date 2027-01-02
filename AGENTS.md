@@ -1013,6 +1013,10 @@ eaglesnest-os runs on the maintainer's **kids' homeschool laptops**. The image i
 - Confirm before committing and pushing.
 - Single branch (`main`). Prefer surgical, minimal changes. Test risky changes in a VM first; bootc rollback is the safety net.
 
+### WARP on a New Fedora Version
+
+Cloudflare publishes WARP for a new Fedora version months after its release. `build/05-cloudflare-warp.sh` uses the package for the image's own version when it exists, and the Fedora 44 one otherwise (since 2027-01-02, for Fedora 45). Cloudflare doesn't list that combination as supported, so **after a Fedora major, check on a laptop that WARP connects and a blocked site stays blocked**. Never get a build passing by dropping WARP: it's the laptops' web filter. If Cloudflare removes its Fedora 44 repo, raise `WARP_FALLBACK_RELEASE`.
+
 ### Renovate & Merging
 
 - `.github/renovate.json5` auto-merges Bluefin base-image digests, workflow updates (majors included since 2027-01-02, the maintainer's choice), and the `bootc-image-builder` digest in the `Justfile`, once the required "Build and push image" check passes. Third-party actions wait 3 days after a release. cosign v3 is held back.
