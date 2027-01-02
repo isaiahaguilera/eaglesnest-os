@@ -5,6 +5,14 @@
   ],
   prConcurrentLimit: 20,
   platformAutomerge: true,
+  // Don't post the "renovate/stability-days" status once a minimumReleaseAge
+  // wait (packageRules below) is over: on greatlem0n-os the app may not write
+  // commit statuses, and the refused request aborted every run for three weeks.
+  // The waits still hold: Renovate creates no branch until a release is old
+  // enough (2027-01-02)
+  statusCheckWhen: {
+    minimumReleaseAge: 'never',
+  },
 
   customManagers: [
     {
@@ -109,12 +117,13 @@
       ],
     },
     {
-      description: 'Auto-merge non-major workflow updates (actions, cosign) once the build check passes; majors stay manual',
+      description: 'Auto-merge workflow updates (actions, cosign), majors included, once the build check passes (maintainer, 2027-01-02)',
       automerge: true,
       matchUpdateTypes: [
         'digest',
         'pinDigest',
         'pin',
+        'major',
         'minor',
         'patch',
       ],
@@ -122,6 +131,21 @@
         '.github/workflows/**.yaml',
         '.github/workflows/**.yml',
       ],
+    },
+    {
+      description: 'Wait 3 days before taking a new third-party GitHub Action (or cosign) release: time for a bad or compromised release to be spotted before it runs in the build that holds the signing key. actions owned by GitHub are exempt (same rule as greatlem0n-os, 2027-01-02)',
+      matchManagers: [
+        'github-actions',
+      ],
+      // Only exclusions: Renovate reads that as everything except these
+      matchPackageNames: [
+        '!actions/**',
+        '!github/**',
+      ],
+      // Update without waiting when there is no release date (an action
+      // followed by branch), rather than never
+      minimumReleaseAge: '3 days',
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
     {
       description: 'Auto-merge bootc-image-builder digest updates in Justfile',

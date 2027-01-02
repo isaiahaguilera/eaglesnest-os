@@ -59,6 +59,7 @@
 │   │   ├── build.yml               # Builds :stable on main
 │   │   ├── clean.yml               # Deletes images >90 days old
 │   │   ├── renovate.yml            # Renovate bot updates (6h interval)
+│   │   ├── stuck-updates.yml       # Daily alarm for Renovate PRs open over 7 days
 │   │   ├── validate-*.yml          # Pre-merge validation checks
 │   │   └── ...
 │   ├── copilot-instructions.md  # THIS FILE - Instructions for Copilot
@@ -449,7 +450,7 @@ bootc switch --mutate-in-place --transport registry ghcr.io/USERNAME/REPO:stable
 **Renovate Bot**: 
 - Automatically updates base image SHAs in `Containerfile`
 - Runs every 6 hours (configured in `.github/renovate.json5`)
-- Creates PRs for updates - review and merge to keep images current
+- Creates PRs for updates, which merge by themselves once the build passes
 
 ### 8. Image Signing (Optional, Recommended for Production)
 
@@ -1014,7 +1015,9 @@ eaglesnest-os runs on the maintainer's **kids' homeschool laptops**. The image i
 
 ### Renovate & Merging
 
-- `.github/renovate.json5` auto-merges Bluefin base-image digests, **non-major** workflow updates (action pins, cosign patch/minor), and the `bootc-image-builder` digest in the `Justfile`, once the required "Build and push image" check passes. **Major** updates (e.g. runner `ubuntu` version, cosign major) stay manual.
+- `.github/renovate.json5` auto-merges Bluefin base-image digests, workflow updates (majors included since 2027-01-02, the maintainer's choice), and the `bootc-image-builder` digest in the `Justfile`, once the required "Build and push image" check passes. Third-party actions wait 3 days after a release. cosign v3 is held back.
+- **Known gap**: PR builds skip the publish steps, so an update to the login, push or signing actions can merge and then fail on `main`.
+- **Two alarms (2027-01-02)**: both fail a run so GitHub can email the maintainer. `RENOVATE_EXIT_CODE_FOR_ERRORS` in `renovate.yml` turns an aborted Renovate run red (one can be harmless, several in a row aren't). `stuck-updates.yml` fails once a day while a Renovate PR has been open over 7 days: its build keeps failing, so read that build's log.
 - The maintainer's `gh` token has no `workflow` scope. `gh pr merge` fails on a PR that edits `.github/workflows/*` if main changed that file after the PR branch was created. Workaround: tick the PR's rebase checkbox on the Dependency Dashboard issue (#3), run `gh workflow run Renovate`, wait for the rebased build, then merge. The Renovate GitHub App has workflow permission. Alternatively, the maintainer runs `gh auth refresh -s workflow`.
 - Direct pushes to `main` work for the maintainer: the branch ruleset requires the build check, but the admin role bypasses it.
 
